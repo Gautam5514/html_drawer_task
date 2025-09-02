@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bubbles App</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            margin-bottom: 20px;
+        }
+        canvas {
+            border: 2px solid #333;
+            background-color: #fff;
+        }
+        #resetButton {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: 1px solid #333;
+            border-radius: 5px;
+            background-color: #e0e0e0;
+        }
+        #resetButton:hover {
+            background-color: #d0d0d0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Bubbles App</h1>
+    <canvas id="bubblesCanvas" width="800" height="400"></canvas>
+    <button id="resetButton">Reset</button>
+
+    <script>
+        
+        const canvas = document.getElementById('bubblesCanvas');
+        const ctx = canvas.getContext('2d');
+        const resetButton = document.getElementById('resetButton');
+
+       
+        let bubbles = [];
+        const BUBBLE_RADIUS = 30;
+        const HIT_COLOR = 'grey';
+
+        
+        function createBubble(y, color) {
+            return {
+                circle: {
+                    x: 60,
+                    y: y,
+                    radius: BUBBLE_RADIUS,
+                    originalColor: color,
+                    currentColor: color
+                },
+                arrow: {
+                    startX: canvas.width - 50,
+                    x: canvas.width - 50,
+                    y: y,
+                    speed: 5
+                },
+                isAnimating: false,
+                isHit: false
+            };
+        }
+
+        
+        function initialize() {
+          
+            bubbles = [];
+
+           
+            const colors = ['#FFD700', '#1E90FF', '#DC143C', '#32CD32']; 
+            const startY = 80;
+            const spacing = 80;
+
+            for (let i = 0; i < 4; i++) {
+                bubbles.push(createBubble(startY + i * spacing, colors[i]));
+            }
+            
+            drawScene();
+        }
+
+       
+        function drawScene() {
+          
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          
+            bubbles.forEach(bubble => {
+                drawCircle(bubble.circle);
+                drawArrow(bubble.arrow);
+            });
+        }
+
+        function drawCircle(circle) {
+            ctx.beginPath();
+            ctx.arc(circle.x, circle.y, circle.radius, 0, Math.PI * 2);
+            ctx.fillStyle = circle.currentColor;
+            ctx.fill();
+            ctx.closePath();
+        }
+
+      
+        function drawArrow(arrow) {
+            ctx.beginPath();
+            ctx.moveTo(arrow.x, arrow.y);
+            ctx.lineTo(arrow.x + 30, arrow.y); 
+           
+            ctx.moveTo(arrow.x, arrow.y);
+            ctx.lineTo(arrow.x + 10, arrow.y - 5);
+            ctx.moveTo(arrow.x, arrow.y);
+            ctx.lineTo(arrow.x + 10, arrow.y + 5);
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.closePath();
+        }
+
+       
+        function animate() {
+            let needsRedraw = false;
+            
+            bubbles.forEach(bubble => {
+                if (bubble.isAnimating) {
+                    needsRedraw = true;
+                    const arrow = bubble.arrow;
+                    const circle = bubble.circle;
+
+                   
+                    arrow.x -= arrow.speed;
+
+                    
+                    if (arrow.x <= circle.x + circle.radius) {
+                        bubble.isAnimating = false;
+                        bubble.isHit = true;
+                        circle.currentColor = HIT_COLOR;
+                        arrow.x = circle.x + circle.radius; 
+                    }
+                }
+            });
+
+            if (needsRedraw) {
+                drawScene();
+            }
+
+           
+            requestAnimationFrame(animate);
+        }
+
+      
+        function handleCanvasClick(event) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+
+            bubbles.forEach(bubble => {
+                const circle = bubble.circle;
+                
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - circle.x, 2) + Math.pow(mouseY - circle.y, 2)
+                );
+
+                if (distance < circle.radius && !bubble.isHit) {
+                    bubble.isAnimating = true;
+                }
+            });
+        }
+        
+       
+        canvas.addEventListener('click', handleCanvasClick);
+        resetButton.addEventListener('click', initialize);
+
+       
+        initialize(); 
+        animate();    
+    </script>
+</body>
+</html>
